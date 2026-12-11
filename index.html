@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Unfold — explore machines, anatomy, and the cosmos in exploded 3D. Hands, voice, click, or keys." />
+    <meta name="theme-color" content="#070910" />
+    <title>Unfold — Exploded View Explorer</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="view" aria-label="3D exploded view"></canvas>
+      <div id="vignette" aria-hidden="true"></div>
+      <div id="labels"></div>
+      <div id="reticle" hidden></div>
+
+      <header id="topbar">
+        <div class="brand">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="4" fill="none" stroke="currentColor" stroke-width="1.6" />
+            <path d="M16 4.2a12 12 0 0 1 9.4 4.6" fill="none" stroke="#7ee0ff" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M27.2 18.4A12 12 0 0 1 18 27.6" fill="none" stroke="#ffb15e" stroke-width="1.6" stroke-linecap="round" />
+            <path d="M12.4 27.2A12 12 0 0 1 4.6 15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+          <div>
+            <strong>Unfold</strong>
+            <em>Cosmic lab</em>
+          </div>
+        </div>
+        <nav id="crumbs" aria-label="Hierarchy"></nav>
+        <form id="search-form" role="search">
+          <label class="sr" for="search">Search or describe an object</label>
+          <input id="search" type="search" placeholder="Search or describe — solar panel, jet engine, plant cell…" autocomplete="off" />
+          <button type="submit">Unfold</button>
+          <ul id="suggestions" hidden></ul>
+        </form>
+      </header>
+
+      <aside id="inspector" aria-live="polite">
+        <p class="kicker" id="ins-kicker">Machine</p>
+        <h2 id="ins-title">Drone</h2>
+        <p id="ins-summary"></p>
+        <p id="ins-detail"></p>
+        <dl id="ins-specs"></dl>
+        <ul id="ins-notes"></ul>
+        <div id="ins-actions"></div>
+        <label id="note-editor" hidden>
+          Annotation
+          <textarea id="note-text" rows="3"></textarea>
+        </label>
+        <h3>Parts</h3>
+        <ol id="ins-outline"></ol>
+      </aside>
+
+      <div id="pip" hidden>
+        <video id="pip-video" autoplay playsinline muted></video>
+        <canvas id="pip-canvas"></canvas>
+        <div id="pip-badge">Camera off</div>
+        <p id="pip-error" hidden></p>
+      </div>
+
+      <div id="voice-pill" hidden>
+        <span></span>
+        <p id="voice-text">Listening</p>
+      </div>
+
+      <footer id="dock">
+        <div class="scenes" role="tablist" aria-label="Built-in scenes">
+          <button type="button" data-scene="drone" id="tab-drone" role="tab">Drone <kbd>1</kbd></button>
+          <button type="button" data-scene="universe" id="tab-universe" role="tab">Cosmos <kbd>2</kbd></button>
+          <button type="button" data-scene="heart" id="tab-heart" role="tab">Heart <kbd>3</kbd></button>
+        </div>
+        <label class="slider">
+          <span>Assemble</span>
+          <input id="explode" type="range" min="0" max="1000" value="240" aria-label="Explode amount" />
+          <span>Explode</span>
+        </label>
+        <div class="toggles">
+          <button type="button" id="btn-upload">Image</button>
+          <button type="button" id="btn-hand" aria-pressed="false">Hands <kbd>H</kbd></button>
+          <button type="button" id="btn-voice" aria-pressed="false">Voice <kbd>V</kbd></button>
+          <button type="button" id="btn-help" aria-label="Keyboard shortcuts">?</button>
+        </div>
+      </footer>
+
+      <input id="file" type="file" accept="image/*" hidden />
+      <div id="drop" hidden>Drop a photograph to dissect it into layers</div>
+      <div id="toast" role="status" hidden></div>
+      <div id="fatal" hidden>
+        <p>WebGL is unavailable, so the 3D view cannot start in this browser.</p>
+      </div>
+
+      <dialog id="help">
+        <form method="dialog">
+          <header>
+            <h2>Controls</h2>
+            <button type="submit" aria-label="Close">Close</button>
+          </header>
+          <div class="help-grid">
+            <section>
+              <h3>Keyboard</h3>
+              <ul>
+                <li><kbd>Space</kbd> Explode or assemble</li>
+                <li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Rotate</li>
+                <li><kbd>+</kbd><kbd>−</kbd> Adjust explode</li>
+                <li><kbd>Enter</kbd> Dive into the selected part</li>
+                <li><kbd>Backspace</kbd> / <kbd>Esc</kbd> Step back up</li>
+                <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Drone, cosmos, heart</li>
+                <li><kbd>H</kbd> Hands · <kbd>V</kbd> Voice · <kbd>?</kbd> This panel</li>
+              </ul>
+            </section>
+            <section>
+              <h3>Hands</h3>
+              <ul>
+                <li>Open palm or a two-hand spread explodes the model</li>
+                <li>A closed fist assembles it</li>
+                <li>Point, then pinch, to select. Pinch again to dive in</li>
+                <li>Slide your hand sideways to orbit</li>
+              </ul>
+            </section>
+            <section>
+              <h3>Voice</h3>
+              <ul>
+                <li>“explode”, “assemble”, “reset”</li>
+                <li>“show drone”, “show universe”, “show heart”</li>
+                <li>“dive in”, “go back”, “rotate”</li>
+                <li>“zoom in”, “zoom out”</li>
+                <li>“describe a solar panel”</li>
+              </ul>
+            </section>
+            <section>
+              <h3>Pointer</h3>
+              <ul>
+                <li>Drag to orbit, scroll or pinch to zoom</li>
+                <li>Hover for a callout, click to inspect</li>
+                <li>Double-click a part to dive into it</li>
+                <li>Shift-click a photograph to drop a note</li>
+              </ul>
+            </section>
+          </div>
+        </form>
+      </dialog>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
